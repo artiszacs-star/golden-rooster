@@ -21,9 +21,9 @@ export async function people(api) {
 
   const stage = () => {
     const s = new T.Scene(); s.environment = env; s.environmentIntensity = .38;
-    const key = new T.DirectionalLight('#ffe6c6', 2.5); key.position.set(-1.1, 3.6, 2.4); key.target.position.set(0, 1.2, 0);
-    const warm = new T.DirectionalLight('#ffa860', 1.5); warm.position.set(1.8, 2.2, -1.6); warm.target.position.set(0, 1.4, 0);
-    const felt = new T.HemisphereLight('#ffd9b0', '#2a7a5c', .55);
+    const key = new T.DirectionalLight('#fff1e0', 2.5); key.position.set(-1.1, 3.6, 2.4); key.target.position.set(0, 1.2, 0);
+    const warm = new T.DirectionalLight('#ffc98a', 1.5); warm.position.set(1.8, 2.2, -1.6); warm.target.position.set(0, 1.4, 0);
+    const felt = new T.HemisphereLight('#e6ecf5', '#1a5566', .6);
     s.add(key, key.target, warm, warm.target, felt); return { s, key };
   };
   const A = stage(), B = stage();
