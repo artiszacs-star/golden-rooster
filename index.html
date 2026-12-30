@@ -448,7 +448,7 @@ const K={hit:'Hit',std:'Stand',dbl:'Double',spl:'Split',sur:'Surrender'};
 function rail(){const r=$('rail');r.className=G.phase;let h='';
   if(G.phase=='bet'){
     if(G.bal+G.bet<5)h=`<p>You are out of chips.</p><div class="grp act"><button class="go" data-a="refill">Get 1000 chips</button></div>`;
-    else h=`<div class="grp">${[5,25,100,500].map(v=>`<button class="chip" data-v="${v}" aria-label="Bet ${v}" ${G.bal<v?'disabled':''}>${chip(v)}</button>`).join('')}</div><div class="grp act"><button class="alt" data-a="clear" ${G.bet?'':'disabled'}>Clear</button>${G.bet?`<button class="go" data-a="deal">Deal</button>`:`<button class="go" data-a="rebet" ${G.bal>=G.lastBet?'':'disabled'}>Rebet ${fmt(G.lastBet)}</button>`}</div>`}
+    else h=`<div class="grp">${[5,25,100,500].map(v=>`<button class="chip" data-v="${v}" aria-label="Bet ${v}" ${G.bal<v?'disabled':''}>${chip(v)}</button>`).join('')}</div><div class="grp act"><button class="alt" data-a="clear" ${G.bet?'':'disabled'}>Clear</button><button class="no" data-a="all" ${G.bal<5?'disabled':''}>All in</button>${G.bet?`<button class="go" data-a="deal">Deal</button>`:`<button class="go" data-a="rebet" ${G.bal>=G.lastBet?'':'disabled'}>Rebet ${fmt(G.lastBet)}</button>`}</div>`}
   else if(G.phase=='play'){const o=opts(G.hands[G.act]);
     h=`<div class="grp"><button class="go" data-a="hit" ${o.hit?'':'disabled'}>${K.hit}</button><button class="no" data-a="std">${K.std}</button><button data-a="dbl" ${o.dbl?'':'disabled'}>${K.dbl}</button><button data-a="spl" ${o.spl?'':'disabled'}>${K.spl}</button><button data-a="sur" ${o.sur?'':'disabled'}>${K.sur}</button><button class="alt" data-a="tip">Advice</button></div>`}
   else if(G.phase=='ins')h=`<p>Take insurance for ${fmt(G.hands[0].bet/2)}?</p><div class="grp act"><button class="go" data-a="insy" ${G.bal>=G.hands[0].bet/2?'':'disabled'}>Yes, insure me</button><button data-a="insn">No thanks</button></div>`;
@@ -523,6 +523,7 @@ $('rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 function go(a,v){
   if(v)return addBet(v);
   if(G.phase=='bet'){if(a=='clear'){G.bal+=G.bet;G.bet=0;sfx.chip();hud();tags();rail()}
+    if(a=='all'&&G.bal>=5){addBet(Math.floor(G.bal/5)*5);say('All in! Good luck!',1,3000)}
     if(a=='deal')deal();if(a=='rebet'&&G.bal>=G.lastBet){addBet(G.lastBet);setTimeout(deal,260*SPEED)}
     if(a=='refill'){G.bal=1000;G.lastBet=25;hud();save();sfx.win();rail();say('Here are 1000 chips. Good luck!',1,3000)}}
   else if(G.phase=='ins'){if(a=='insy')G.ans(true);if(a=='insn')G.ans(false)}
