@@ -105,7 +105,7 @@ dialog button.q{background:#ead9bd;color:#2a0c14}
     <li>You can split pairs up to four hands. Split aces get one card each.</li>
     <li>Surrender as your first move to get half your bet back.</li>
     <li>When the dealer shows an ace, you can insure for half your bet. Insurance pays 2 to 1.</li>
-    <li>The game uses six decks, reshuffled when a quarter of the shoe is left.</li>
+    <li>The game uses three full 52-card decks (156 cards) shuffled together. Dealt cards stay out until the next shuffle, when a quarter of the shoe is left.</li>
     <li>Oscar and Ruby play their own hands against the dealer. Their results never touch your bet.</li>
     <li>Keys: H hit, S stand, D double, P split, Enter deal.</li>
   </ul>
@@ -399,7 +399,10 @@ function say(t,mood=0,ms=0){$('say').textContent=t;DL.smile=mood;DL.talk=t?perfo
 const pt=r=>r=='A'?11:'JQK'.includes(r)?10:+r;
 function val(cs){let t=0,a=0;for(const c of cs){t+=pt(c.r);if(c.r=='A')a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
 const isBJ=h=>h.cards.length==2&&!h.split&&val(h.cards).t==21;
-function fresh(){const a=[];for(let d=0;d<6;d++)for(const s of'hdsc')for(const r of R)a.push({r,s});
+const DECKS=3; // real 52-card decks in the shoe
+function fresh(){const a=[];for(let d=0;d<DECKS;d++)for(const s of'hdsc')for(const r of R)a.push({r,s});
+  // cards still lying on the table stay out of the new shoe
+  for(const c of[...G.hands.flatMap(h=>h.cards),...G.bots.flatMap(b=>b.cards),...G.dl]){const i=a.findIndex(x=>x.r==c.r&&x.s==c.s);if(i>=0)a.splice(i,1)}
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}G.shoe=a;G.used=0;drawPile()}
 const rnd=()=>{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]/2**32};
 const opts=h=>{const two=h.cards.length==2;return{hit:!h.aces,dbl:two&&!h.aces&&G.bal>=h.bet,spl:two&&!h.aces&&pt(h.cards[0].r)==pt(h.cards[1].r)&&G.hands.length<4&&G.bal>=h.bet,sur:two&&!h.split&&G.hands.length==1}};
@@ -413,7 +416,7 @@ function advice(h,up,o=opts(h)){const v=val(h.cards),t=v.t,u=up,p=h.cards.length
 
 /* ---------- Dealer movement ---------- */
 async function dealCard(list,i,up=true,fast){
-  const sh=shoe(),c=G.shoe.pop();DL.look=1;DL.down=true;
+  if(!G.shoe.length)fresh();const sh=shoe(),c=G.shoe.pop();DL.look=1;DL.down=true;
   await mv(Rt,{x:sh.x-8*D,y:sh.y-6},170);
   const e=document.createElement('div');e.className='card';e.innerHTML=`<i>${BACK+face(c.r,c.s)}</i>`;$('cards').append(e);
   Object.assign(c,{el:e,x:sh.x-18,y:sh.y+12,rot:-6,sc:port?.7:.8,mov:true,tid:0});put(c);sfx.card();
@@ -448,7 +451,7 @@ function phase(p,m){G.phase=p;G.msg=m;rail()}
 async function addBet(v){if(G.phase!='bet'||G.bal<v)return;G.bal-=v;G.bet+=v;hud();rail();const o=mkStack(v,{x:CX,y:H+30});await fly(o,betP(0),200);sfx.chip(v>=100?3:2);o.el.remove();if(!G.hands.length)tags()}
 async function deal(){
   if(G.phase!='bet'||!G.bet)return;G.lastBet=G.bet;phase('busy');
-  if(G.shoe.length<78)await shuffle();
+  if(G.shoe.length<DECKS*13)await shuffle();
   G.hands=[{cards:[],bet:G.bet}];G.bet=0;G.dl=[];G.hole=true;G.ins=0;G.act=-1;G.st.n++;
   table().forEach((b,k)=>{b.bet=Math.min(b.bal,(k?[10,25,50,75,100]:[25,25,50])[Math.floor(rnd()*(k?5:3))]);b.bal-=b.bet;b.show=undefined;b.res=b.txt=b.hey='';b.mood=0});sfx.chip(3);tags();
   say(['Bets are in. Good luck!','Here come the cards.','May it be a good hand!'][Math.floor(rnd()*3)],1,2200);
