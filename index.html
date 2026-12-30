@@ -52,6 +52,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #ico{position:absolute;right:12px;top:12px;display:flex;gap:6px}
 #ico button{width:44px;height:44px;border-radius:14px;border:0;box-shadow:0 0 0 1px var(--line);background:var(--glass);display:grid;place-items:center;padding:0}
 #ico button:hover{background:#1b2634}
+#dk{position:absolute;left:12px;top:82px;min-height:40px;border:0;border-radius:12px;padding:0 14px;font-weight:600;font-size:15px;background:var(--glass);box-shadow:0 0 0 1px var(--line)}
+#dk:hover{background:#1b2634}
+#dks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 14px}
+dialog #dks button{min-height:64px;padding:0;font-size:24px;font-weight:700;line-height:1.1;background:#243142;color:var(--cream)}
+dialog #dks button[aria-pressed=true]{background:var(--brass);color:var(--ink)}
+#dkt{margin:0 0 16px;min-height:66px}
 #ico svg{width:22px;height:22px;fill:none;stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #say{position:absolute;background:var(--cream);color:var(--ink);border-radius:14px 14px 14px 4px;padding:9px 14px;font-size:16px;line-height:1.25;box-shadow:0 8px 24px #0007;transition:opacity .2s;pointer-events:none}
 #say:empty{opacity:0}
@@ -60,6 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <div id="stage"><svg id="scene" aria-hidden="true"></svg><div id="cards"></div><svg id="arms" aria-hidden="true"></svg></div>
   <div id="fx2"><div id="fx"></div></div>
   <div id="hud"><h1>Golden Rooster</h1><b id="bal">1000</b><span>chips</span></div>
+  <button id="dk" aria-haspopup="dialog"></button>
   <div id="ico">
     <button id="mus" aria-label="Music"></button>
     <button id="snd" aria-label="Sound effects"></button>
@@ -106,7 +113,7 @@ dialog button.q{background:#243142;color:var(--cream)}
     <li>You can split pairs up to four hands. Split aces get one card each.</li>
     <li>Surrender as your first move to get half your bet back.</li>
     <li>When the dealer shows an ace, you can insure for half your bet. Insurance pays 2 to 1.</li>
-    <li>The game uses three full 52-card decks (156 cards) shuffled together. Dealt cards stay out until the next shuffle, when a quarter of the shoe is left.</li>
+    <li><span id="dkr"></span> Dealt cards stay out until the next shuffle, near the end of the shoe. Choose the number of decks with the button under your chips.</li>
     <li>Oscar and Ruby play their own hands against the dealer. Their results never touch your bet.</li>
     <li>Keys: H hit, S stand, D double, P split, Enter deal.</li>
   </ul>
@@ -114,6 +121,12 @@ dialog button.q{background:#243142;color:var(--cream)}
   <div id="stats"></div>
   <p id="how" hidden></p>
   <div class="row"><button id="inst" hidden>Install the app</button><button id="cls">Back to the table</button><button class="q" id="solo"></button><button class="q" id="rst">Start over with 1000</button></div>
+</dialog>
+<dialog id="dkd" aria-labelledby="dkh">
+  <h2 id="dkh">How many decks?</h2>
+  <div id="dks"></div>
+  <p id="dkt" role="status"></p>
+  <div class="row"><button id="dkc">Back to the table</button></div>
 </dialog>
 
 <script>
@@ -392,11 +405,12 @@ function say(t,mood=0,ms=0){$('say').textContent=t;DL.smile=mood;DL.talk=t?perfo
 const pt=r=>r=='A'?11:'JQK'.includes(r)?10:+r;
 function val(cs){let t=0,a=0;for(const c of cs){t+=pt(c.r);if(c.r=='A')a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
 const isBJ=h=>h.cards.length==2&&!h.split&&val(h.cards).t==21;
-const DECKS=3; // real 52-card decks in the shoe
+let DECKS=3; // real 52-card decks in the shoe, chosen by the player
+try{const n=+localStorage.zg_decks;if([1,2,3,6,8].includes(n))DECKS=n}catch{}
 function fresh(){const a=[];for(let d=0;d<DECKS;d++)for(const s of'hdsc')for(const r of R)a.push({r,s});
   // cards still lying on the table stay out of the new shoe
   for(const c of[...G.hands.flatMap(h=>h.cards),...G.bots.flatMap(b=>b.cards),...G.dl]){const i=a.findIndex(x=>x.r==c.r&&x.s==c.s);if(i>=0)a.splice(i,1)}
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}G.shoe=a;G.used=0;drawPile()}
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}G.shoe=a;G.made=DECKS;G.used=0;drawPile()}
 const rnd=()=>{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]/2**32};
 const opts=h=>{const two=h.cards.length==2;return{hit:!h.aces,dbl:two&&!h.aces&&G.bal>=h.bet,spl:two&&!h.aces&&pt(h.cards[0].r)==pt(h.cards[1].r)&&G.hands.length<4&&G.bal>=h.bet,sur:two&&!h.split&&G.hands.length==1}};
 function advice(h,up,o=opts(h)){const v=val(h.cards),t=v.t,u=up,p=h.cards.length==2&&pt(h.cards[0].r)==pt(h.cards[1].r)?pt(h.cards[0].r):0,inn=(a,b)=>u>=a&&u<=b;
@@ -444,7 +458,7 @@ function phase(p,m){G.phase=p;G.msg=m;rail()}
 async function addBet(v){if(G.phase!='bet'||G.bal<v)return;G.bal-=v;G.bet+=v;hud();rail();const o=mkStack(v,{x:CX,y:H+30});await fly(o,betP(0),200);sfx.chip(v>=100?3:2);o.el.remove();if(!G.hands.length)tags()}
 async function deal(){
   if(G.phase!='bet'||!G.bet)return;G.lastBet=G.bet;phase('busy');
-  if(G.shoe.length<DECKS*13)await shuffle();
+  if(G.made!=DECKS||G.shoe.length<Math.max(20,DECKS*13))await shuffle();
   G.hands=[{cards:[],bet:G.bet}];G.bet=0;G.dl=[];G.hole=true;G.ins=0;G.act=-1;G.st.n++;
   table().forEach((b,k)=>{b.bet=Math.min(b.bal,(k?[10,25,50,75,100]:[25,25,50])[Math.floor(rnd()*(k?5:3))]);b.bal-=b.bet;b.show=undefined;b.res=b.txt=b.hey='';b.mood=0});sfx.chip(3);tags();
   say(['Bets are in. Good luck!','Here come the cards.','May it be a good hand!'][Math.floor(rnd()*3)],1,2200);
@@ -513,7 +527,7 @@ function go(a,v){
     if(a=='refill'){G.bal=1000;G.lastBet=25;hud();save();sfx.win();rail();say('Here are 1000 chips. Good luck!',1,3000)}}
   else if(G.phase=='ins'){if(a=='insy')G.ans(true);if(a=='insn')G.ans(false)}
   else if(G.phase=='play'&&(K[a]||a=='tip'))act(a)}
-addEventListener('keydown',e=>{if($('dlg').open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if($('dlg').open||$('dkd').open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
   if(k=='enter'&&e.target.tagName!='BUTTON'){ac();if(G.phase=='bet')go(G.bet?'deal':'rebet')}
   const a={h:'hit',v:'hit',s:'std',d:'dbl',p:'spl'}[k];if(a&&G.phase=='play'){ac();go(a)}});
 function sndIcon(){const x='<path d="M3 3l18 18" stroke="#f08a7a"/>';
@@ -526,9 +540,15 @@ $('mus').onclick=()=>{ac();quiet=!quiet;keep('zg_quiet',quiet);if(MU)MU.gain.set
 $('info').onclick=()=>{const s=G.st;$('stats').innerHTML=[[s.n,'hands'],[s.w,'wins'],[s.bj,'blackjacks'],[fmt(s.max),'best balance']].map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('');$('rst').disabled=$('solo').disabled=G.phase!='bet';$('solo').textContent=G.solo?'Invite Oscar and Ruby':'Play alone';$('dlg').showModal();$('dlg').scrollTop=0};
 $('solo').onclick=()=>{if(G.phase!='bet')return;G.solo=!G.solo;G.bots.forEach(b=>b.hey='');save();drawSeats();pics();tags();$('dlg').close()};
 $('cls').onclick=()=>$('dlg').close();
+const dkName=n=>n+(n==1?' deck':' decks');
+function dkUI(){$('dk').textContent=dkName(DECKS);$('dkr').textContent=`The shoe holds ${DECKS==1?'one full 52-card deck':DECKS+' full 52-card decks ('+DECKS*52+' cards) shuffled together'}.`;
+  $('dks').innerHTML=[1,2,3,6,8].map(n=>`<button data-n="${n}" aria-pressed="${n==DECKS}" aria-label="${dkName(n)}">${n}</button>`).join('');
+  $('dkt').textContent={1:'52 cards. Every card is there only once, and the dealer shuffles often.',2:'104 cards. Few repeated cards and a calm pace.',3:'156 cards. A balance between the two.',6:'312 cards, like most casino tables. Shuffles are rare.',8:'416 cards. The longest game between shuffles.'}[DECKS]+(G.made!=DECKS?' The dealer shuffles the new shoe before the next hand.':'')}
+$('dk').onclick=()=>{dkUI();$('dkd').showModal()};$('dkc').onclick=()=>$('dkd').close();
+$('dks').onclick=e=>{const n=+e.target.closest('button')?.dataset.n;if(!n)return;ac();sfx.tick();DECKS=n;try{localStorage.zg_decks=n}catch{}dkUI();$('dks').querySelector('[aria-pressed=true]').focus()};
 $('rst').onclick=()=>{if(G.phase!='bet')return;G.bal=1000;G.bet=0;G.st={n:0,w:0,bj:0,max:1000};G.lastBet=25;save();hud();tags();rail();$('dlg').close()};
 const ro=new ResizeObserver(layout);
-fresh();G.used=0;rail();hud();sndIcon();layout();ro.observe($('view'));
+fresh();G.used=0;dkUI();rail();hud();sndIcon();layout();ro.observe($('view'));
 if(G.bal>=25){G.bal-=25;G.bet=25;hud();rail();tags()}
 say('Good evening! Place your bet and I will deal.',1);
 requestAnimationFrame(frame);
