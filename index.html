@@ -529,7 +529,7 @@ async function settle(){
   mv(L,{x:CX-60*D,y:TY+60*D},260).then(()=>home(-1));await Promise.all(mvs);tags();await wait(1700);
   G.hands.forEach((h,i)=>{if(h.show??h.bet){const v=h.show??h.bet;h.show=0;const o=mkStack(v,betP(i));fly(o,{x:CX,y:H+50},300).then(()=>o.el.remove())}});
   table().forEach((b,k)=>{b.bal+=b.back;if(b.show??b.bet){const g=geo(k),o=mkStack(b.show??b.bet,{x:g.bx,y:g.by});fly(o,{x:g.hx,y:g.hy+110},300).then(()=>o.el.remove())}b.show=b.bet=0;b.res=b.txt='';if(b.bal<100){b.bal+=600;hey(b,'More chips, please',1800)}});
-  G.bal+=back;G.st.max=Math.max(G.st.max,G.bal);hud();save();
+  G.bal+=back;G.st.max=Math.max(G.st.max,G.bal);if(G.bal>1000&&window.TL)TL.score('rooster',G.bal);hud();save();
   $('fx').querySelectorAll('.tag').forEach(e=>e.remove());const x=G.hands,y=G.dl;await sweep();G.hands=[];G.dl=[];G.bots.forEach(b=>{b.cards=[];b.mood=0});drawSpots();tags();
   say(G.bal<5?'Don\'t worry, I have more chips for you.':'Place your bet!',1,5000);phase('bet')}
 
@@ -579,5 +579,5 @@ $('inst').onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask
 if(!app&&/iPhone|iPad/.test(navigator.userAgent)){$('how').hidden=false;$('how').textContent='To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen.'}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-</body>
+<script>if(location.hostname==='turretlounge.com'){const s=document.createElement('script');s.src='/scores.js';document.body.append(s)}</script></body>
 </html>
